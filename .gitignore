@@ -1,0 +1,7 @@
+.env
+alice.rtf
+node_modules/
+runs/
+__pycache__/
+*.py[cod]
+*.log
