@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sarp"
+version = "0.1.0"
+description = "Swarm Augmented Retrieval aPproach: exhaustive LLM chunk scanning for recall-first retrieval."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "SARP contributors" }
+]
+keywords = ["rag", "retrieval", "llm", "openrouter", "langfuse", "agents"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "langfuse>=3.0.0",
+  "openai>=1.92.0",
+  "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+sarp = "sarp.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sarp*", "swarm_rag*"]
+
+[tool.setuptools.package-data]
+sarp = ["py.typed"]

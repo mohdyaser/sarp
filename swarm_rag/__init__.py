@@ -1,5 +1,4 @@
-"""Recall-first swarm retrieval prototype."""
+"""Backward-compatible import path for SARP."""
 
-__all__ = ["__version__"]
-
-__version__ = "0.1.0"
+from sarp import *  # noqa: F403
+from sarp import __version__

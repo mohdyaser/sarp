@@ -5,3 +5,9 @@ runs/
 __pycache__/
 *.py[cod]
 *.log
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
