@@ -6,7 +6,10 @@
 
 **SARP** is the **Swarm Augmented Retrieval aPproach**: a recall-first retrieval pattern where many small LLM workers scan document chunks exhaustively, then a main LLM answers from the chunks that workers marked relevant.
 
+SARP succeeds where RAG fails. RAG depends on Top-k chunks, meaning that for scattered information and cross-document details, vital context can be lost. Additionally, RAG struggles with contradicting sources that are semantically similar but logically opposing. Finally, RAG often fails in non-semantic use cases, such as exact-match keyword or ID lookups.
+
 Traditional RAG usually asks an index for the top-k chunks. SARP asks every chunk, "Do you directly help answer this query?" That makes it useful when missing a low-ranked chunk is more expensive than spending extra latency and tokens.
+
 
 ## How It Works
 
