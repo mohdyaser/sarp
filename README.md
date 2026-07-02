@@ -43,45 +43,6 @@ SARP uses OpenRouter's OpenAI-compatible API by default.
 export OPENROUTER_API_KEY="..."
 ```
 
-Langfuse tracing is optional. If these are present, SARP records a workflow trace and instrumented OpenAI-compatible model calls:
-
-```bash
-export LANGFUSE_PUBLIC_KEY="..."
-export LANGFUSE_SECRET_KEY="..."
-export LANGFUSE_BASE_URL="https://cloud.langfuse.com"
-```
-
-## CLI Quickstart
-
-```bash
-sarp "How does Alice get into Looking-glass House?" --book alice.txt
-```
-
-Scan multiple files in one query:
-
-```bash
-sarp "Which passages mention a strange doorway?" --files alice.txt pan.txt romeo.txt
-```
-
-Use a separate retrieval checkpoint when rate limits are tight:
-
-```bash
-sarp "How does Alice get into Looking-glass House?" \
-  --book alice.txt \
-  --swarm-model google/gemma-4-26b-a4b-it:nitro \
-  --main-model google/gemma-4-31b-it:free \
-  --concurrency 2 \
-  --retrieval-only
-
-sarp --from-retrieval runs/latest-retrieval.json
-```
-
-The legacy prototype command still works:
-
-```bash
-python3 -m swarm_rag.cli "How does Alice get into Looking-glass House?"
-```
-
 ## Python Quickstart
 
 Synchronous use:
@@ -109,7 +70,7 @@ Multiple files:
 from sarp import SarpConfig, ask
 
 result = ask(
-    "Which files contain evidence about doors or thresholds?",
+    "what are all conversations starters between romeo and juliet",
     paths=["alice.txt", "pan.txt", "romeo.txt"],
     config=SarpConfig(concurrency=6),
 )
@@ -124,7 +85,7 @@ Async use:
 from sarp import Sarp, SarpConfig
 
 engine = Sarp(SarpConfig(chunk_words=1000, overlap_words=150))
-result = await engine.ask_files("What is the key evidence?", ["alice.txt", "pan.txt"])
+result = await engine.ask_files("give me all conversations between alice and the queen", ["alice.txt", "pan.txt"])
 ```
 
 Custom agent instructions:
@@ -156,56 +117,3 @@ config = SarpConfig(
 
 Most CLI flags also have `SARP_*` environment variable equivalents, for example `SARP_FILES`, `SARP_SWARM_MODEL`, `SARP_MAIN_MODEL`, `SARP_CONCURRENCY`, and `SARP_RUNS_DIR`. `SARP_FILES` uses your OS path separator.
 
-## Performance Compared To RAG
-
-SARP is not a free lunch. It buys recall by spending more inference.
-
-| Dimension | SARP | Typical vector RAG |
-| --- | --- | --- |
-| Retrieval cost | Per-query cost grows with every chunk: roughly `N * worker_call + final_answer_call`. No embedding index is required. | Indexing has an upfront embedding cost. Per-query retrieval is cheap, then the main model sees only top-k chunks. |
-| Speed | Roughly `ceil(N / concurrency) * worker_latency + main_latency`. More concurrency helps until provider rate limits dominate. | Usually much faster: vector lookup is milliseconds, optional reranking adds latency, then one main-model call. |
-| Recall | Every chunk is assessed, so recall is not capped by top-k ranking. Recall is still bounded by worker model quality and prompt strictness. | Recall is capped by embedding quality, chunking, top-k, filters, and any reranker. A low-ranked chunk can disappear completely. |
-| Accuracy | Can improve answers when the important evidence would not rank high in vector search. Can degrade if workers mark too many weak chunks relevant. | Strong when semantic similarity aligns with the question. Can hallucinate or miss details when retrieval drops the decisive chunk. |
-| Best fit | Bounded corpora, audits, books, policies, legal-style review, high-recall research passes. | Large corpora, user-facing low latency, repeated queries, high throughput production search. |
-
-Useful cost formula:
-
-```text
-SARP query cost ~= chunks * worker_input_tokens + chunks * worker_output_tokens + selected_context_tokens + final_answer_tokens
-RAG query cost  ~= query_embedding + vector_lookup + top_k_context_tokens + final_answer_tokens
-```
-
-Current POC smoke run on `alice.txt`: 35 chunks scanned, 3 selected for the question "How does Alice get into Looking-glass House?" This is a functional smoke result, not a general benchmark. A fair benchmark should compare SARP against a vector RAG baseline on the same corpus, questions, answer rubric, and model budget.
-
-## Output
-
-Runs are saved as JSON under `runs/` by default:
-
-```text
-runs/latest.json
-runs/latest-retrieval.json
-runs/<timestamp>-<query>.json
-```
-
-The JSON includes the answer, source list, selected chunks, worker decisions, timing data, public config, and trace id when Langfuse tracing is active. API keys are not written to run files.
-
-## Limitations
-
-- SARP is alpha software and intentionally simple.
-- Worker calls can be expensive on long corpora.
-- Provider rate limits matter. Lower `concurrency` or use `--retrieval-only` checkpoints when testing free models.
-- Exact evidence gating improves precision but may reject useful paraphrased worker judgments.
-- The default chunker is word-window based. Swap it when your corpus needs structure-aware chunking.
-
-## Development
-
-```bash
-python3 -m unittest discover -s tests
-python3 -m py_compile sarp/core.py sarp/cli.py
-```
-
-Build a local wheel:
-
-```bash
-python3 -m pip wheel . --no-deps --no-build-isolation -w dist
-```
